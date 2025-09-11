@@ -158,7 +158,7 @@ class ShopifyConnector(object):
 
         # Save the draft order
         if draft_order.save():
-            return draft_order.id
+            return draft_order
         else:
             raise Exception(draft_order.errors.full_messages())
 
