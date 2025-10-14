@@ -165,10 +165,10 @@ class ShopifyConnector(object):
     def find_customer_by_email(self, email):
         customers = shopify.Customer.find(email=email)
         if customers:
-            for customer in customers:
-                self.logger.info(
-                    f"Customer Found: {customer.first_name} {customer.last_name} (Email: {customer.email})"
-                )
+            # for customer in customers:
+            #     self.logger.info(
+            #         f"Customer Found: {customer.first_name} {customer.last_name} (Email: {customer.email})"
+            #     )
             return customers
         else:
             self.logger.info("Customer not found.")
