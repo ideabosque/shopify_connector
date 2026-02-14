@@ -172,6 +172,7 @@ class ShopifyConnector(object):
             return customers
         else:
             self.logger.info("Customer not found.")
+            return None
     def create_customer(self, first_name, last_name, email, phone, address):
         # Create a new customer
         customer = shopify.Customer()
