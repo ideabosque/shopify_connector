@@ -4,9 +4,9 @@ from __future__ import print_function
 
 __author__ = "bibow"
 
-import shopify
+import shopify, json
 
-from silvaengine_utility import Utility
+from silvaengine_utility import Serializer
 
 
 class ShopifyConnector(object):
@@ -41,7 +41,7 @@ class ShopifyConnector(object):
         _product.attributes = dict(_product.attributes, **product["data"])
         success = _product.save()
         if success:
-            results = Utility.json_loads(
+            results = Serializer.json_loads(
                 shopify.GraphQL().execute(
                     query="""mutation publishablePublishToCurrentChannel($id: ID!) {
                                 publishablePublishToCurrentChannel(id: $id) {
@@ -173,6 +173,7 @@ class ShopifyConnector(object):
         else:
             self.logger.info("Customer not found.")
             return None
+    
     def create_customer(self, first_name, last_name, email, phone, address):
         # Create a new customer
         customer = shopify.Customer()
@@ -191,3 +192,28 @@ class ShopifyConnector(object):
         else:
             self.logger.error(f"Failed to create customer: {customer.errors.full_messages()}")
             return None
+
+    def get_active_subscriptions(self):
+        query = """
+        {
+            currentAppInstallation {
+                id
+                activeSubscriptions {
+                id
+                name
+                status
+                createdAt
+                currentPeriodEnd
+                    lineItems {
+                        id
+                    }
+                }
+            }
+        }
+        """
+
+        result = shopify.GraphQL().execute(query)
+        data = json.loads(result)
+
+        subscriptions = data["data"]["currentAppInstallation"]["activeSubscriptions"]
+        return subscriptions
