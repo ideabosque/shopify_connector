@@ -199,11 +199,12 @@ class ShopifyConnector(object):
             currentAppInstallation {
                 id
                 activeSubscriptions {
-                id
-                name
-                status
-                createdAt
-                currentPeriodEnd
+                    id
+                    name
+                    status
+                    createdAt
+                    currentPeriodEnd
+                    trialDays
                     lineItems {
                         id
                     }
@@ -217,3 +218,147 @@ class ShopifyConnector(object):
 
         subscriptions = data["data"]["currentAppInstallation"]["activeSubscriptions"]
         return subscriptions
+
+    def get_subscription(self, subscription_id):
+        query = """
+            query ($id: ID!) {
+                node(id: $id) {
+                    ... on AppSubscription {
+                        id
+                        name
+                        status
+                        createdAt
+                        currentPeriodEnd
+                        trialDays
+                        lineItems {
+                            id
+                        }
+                    }
+                }
+            }
+        """
+        variables = {"id": subscription_id}
+        result = shopify.GraphQL().execute(query, variables)
+        data = json.loads(result)
+        node = data["data"]["node"]
+        return node
+    
+    def create_webhook_subscription(self, topic, callback_url):
+        query = """
+        mutation webhookSubscriptionCreate($topic: WebhookSubscriptionTopic!, $webhookSubscription: WebhookSubscriptionInput!) {
+            webhookSubscriptionCreate(topic: $topic, webhookSubscription: $webhookSubscription) {
+                webhookSubscription {
+                    id
+                    topic
+                    filter
+                    uri
+                    apiVersion{
+                        displayName
+                        handle
+                        supported
+                    }
+                    format
+                    includeFields
+                }
+                userErrors {
+                    field
+                    message
+                }
+            }
+        }
+        """
+        variables = {
+            "topic": topic,
+            "webhookSubscription": {
+                "uri": callback_url,
+                "format": "JSON",
+            }
+        }
+        result = shopify.GraphQL().execute(query, variables)
+        data = json.loads(result)
+        webhook_subscription = data["data"]["webhookSubscriptionCreate"]["webhookSubscription"]
+        user_errors = data["data"]["webhookSubscriptionCreate"]["userErrors"]
+        if len(user_errors) > 0:
+            raise Exception(user_errors)
+        
+        return webhook_subscription
+    
+    def get_webhook_subscription(self, id):
+        query = """
+        query webhookSubscription($id: ID!){
+            webhookSubscription(id: $id){
+                id
+                topic
+                filter
+                uri
+                apiVersion{
+                    displayName
+                    handle
+                    supported
+                }
+                format
+                includeFields
+            }
+        }
+        """
+        variables = {
+            "id": id
+        }
+        result = shopify.GraphQL().execute(query, variables)
+        data = json.loads(result)
+        webhook_subscription = data["data"]["webhookSubscription"]
+        
+        return webhook_subscription
+    
+    def get_webhook_subscriptions(self, first=5):
+        query = """
+        query webhookSubscriptions($first: Int!){
+            webhookSubscriptions(first: $first){
+                nodes{
+                    id
+                    topic
+                    filter
+                    uri
+                    apiVersion{
+                        displayName
+                        handle
+                        supported
+                    }
+                    format
+                    includeFields
+                }
+            }
+        }
+        """
+        variables = {
+            "first": first
+        }
+        result = shopify.GraphQL().execute(query, variables)
+        data = json.loads(result)
+        webhook_subscription = data["data"]["webhookSubscriptions"]["nodes"]
+        
+        return webhook_subscription
+
+    def delete_webhook_subscription(self, id):
+        query = """
+        mutation webhookSubscriptionDelete($id: ID!) {
+            webhookSubscriptionDelete(id: $id) {
+                userErrors {
+                    field
+                    message
+                }
+                deletedWebhookSubscriptionId
+            }
+        }
+        """
+        variables = {
+            "id": id
+        }
+        result = shopify.GraphQL().execute(query, variables)
+        data = json.loads(result)
+        delete_webhook_subscription_id = data["data"]["webhookSubscriptionDelete"]["deletedWebhookSubscriptionId"]
+        user_errors = data["data"]["webhookSubscriptionDelete"]["userErrors"]
+        if len(user_errors) > 0:
+            raise Exception(user_errors)
+        
+        return delete_webhook_subscription_id
